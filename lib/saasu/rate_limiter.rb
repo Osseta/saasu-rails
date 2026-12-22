@@ -18,7 +18,8 @@ module Saasu
       growing: 3_000,
       medium:  6_000,
       large:   8_000,
-      x_large: 20_000
+      x_large: 20_000,
+      unlimited: Float::INFINITY # no daily budget; pacing at 1 req/sec still applies
     }.freeze
 
     # Default store: correct for a single process, zero configuration.

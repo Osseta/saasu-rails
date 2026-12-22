@@ -176,6 +176,19 @@ class Saasi::Widget < Saasi::Base
   validates :given_name, presence: true
 end
 
+describe 'Saasi::Base#wire' do
+  it 'exposes the source hash as #wire' do
+    hash = { 'Id' => 1, 'GivenName' => 'Jo', 'Unknown' => 'x', '_links' => [] }
+    expect(Saasi::Contact.from_wire(hash).wire).to eq(hash)
+    expect(Saasi::Contact.new.wire).to be_nil
+  end
+
+  it 'exposes #wire on nested models' do
+    invoice = Saasi::Invoice.from_wire('TransactionId' => 1, 'LineItems' => [{ 'Id' => 9, 'Description' => 'a' }])
+    expect(invoice.line_items.first.wire).to eq('Id' => 9, 'Description' => 'a')
+  end
+end
+
 describe 'CRUD delegation' do
   before do
     Saasu::Config.username = 'user@saasu.com'

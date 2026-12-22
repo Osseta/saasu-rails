@@ -11,7 +11,7 @@ module Saasi
     include ActiveModel::Model
     include ActiveModel::Attributes
 
-    attr_reader :extra
+    attr_reader :extra, :wire
 
     def initialize(attributes = {})
       @extra = {}
@@ -40,7 +40,7 @@ module Saasi
       end
 
       def from_wire(hash)
-        new.assign_wire(hash)
+        new.tap { |model| model.instance_variable_set(:@wire, hash) }.assign_wire(hash)
       end
 
       def nested_map

@@ -144,7 +144,9 @@ end
 
 Daily budgets: small 2,000 · growing 3,000 · medium 6,000 · large 8,000 ·
 x_large 20,000. (Saasu's help page lists Small as 4,000; this client treats
-that as a typo, since a smaller plan shouldn't out-budget Growing.) Leave
+that as a typo, since a smaller plan shouldn't out-budget Growing.) The
+`:unlimited` plan has no daily budget and never raises `RateLimitError`, but
+still paces requests to 1/sec. Leave
 `rate_limit_plan` unset to disable rate limiting entirely (the default —
 existing behaviour is unchanged).
 

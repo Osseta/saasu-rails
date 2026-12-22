@@ -99,6 +99,22 @@ describe Saasu::RateLimiter do
         to raise_error(ArgumentError, /enterprise.*small, growing, medium, large, x_large/m)
     end
 
+    it 'paces but never raises on the unlimited plan' do
+      Saasu::Config.rate_limit_plan = :unlimited
+      store = Class.new { def increment(key, _ttl) = key.include?(':day:') ? 1_000_000 : 1 }.new
+      Saasu::Config.rate_limit_store = store
+
+      expect { Saasu::RateLimiter.throttle! }.not_to raise_error
+    end
+
+    it 'still sleeps to the next second on the unlimited plan' do
+      Saasu::Config.rate_limit_plan = :unlimited
+
+      2.times { Saasu::RateLimiter.throttle! }
+
+      expect(Saasu::RateLimiter).to have_received(:sleep).with(1.0)
+    end
+
     it 'falls back to a shared in-process MemoryStore when no store is configured' do
       Saasu::Config.rate_limit_store = nil
 

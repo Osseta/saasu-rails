@@ -36,6 +36,8 @@ working and your saves don't drop it:
 invoice.extra['BrandNewApiField']   # readable immediately, survives save round-trips
 ```
 
+`#wire` returns the raw hash a model was built from by `from_wire` (so by `find`, `where`, `all` and nested models), or `nil` for a model built with `new`.
+
 Assigning an *undeclared attribute* by name, however, raises — that's the typo
 protection:
 

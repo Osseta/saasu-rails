@@ -1,3 +1,8 @@
+==== Unreleased
+Features:
+* Saasu::Config.rate_limit_plan = :unlimited – no daily request budget and never raises RateLimitError; requests are still paced at 1/sec.
+* Saasi::Base#wire – returns the raw wire hash a model was built from by from_wire (nil for models built with new).
+
 ==== Version 0.1.5
 * Allow setting of PageSize and Page
 
