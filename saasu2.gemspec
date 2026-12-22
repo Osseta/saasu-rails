@@ -26,6 +26,8 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "faraday"
   spec.add_dependency "faraday_middleware"
+  # faraday 1.x calls JSON.parse(body, {}) positionally, which json 3 rejects
+  spec.add_dependency "json", "< 3"
   spec.add_dependency 'activesupport'
   spec.add_dependency "activemodel", ">= 6.1"
 end
