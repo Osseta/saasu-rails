@@ -79,7 +79,8 @@ file in December 2026. They are observations of one file, not guarantees.
 - `Account`: built-in accounts are left out unless `IncludeBuiltIn=true` (69
   accounts without it, 132 with).
 - `Payment`: only the last month is returned unless `PaymentFromDate` /
-  `PaymentToDate` are sent, even when the modified pair is sent.
+  `PaymentToDate` are sent. Whether that still applies when the modified pair
+  is sent was not tested, so send a wide payment date range with it.
 - `Invoice`: nothing hidden. Sales and purchases, quotes and invoices all come
   back unfiltered (orders untested). `Contact` and `Item`: active and inactive
   both come back.
@@ -104,8 +105,7 @@ file in December 2026. They are observations of one file, not guarantees.
 **Access**
 
 - A read-only user got 403 on `Activity`.
-- Password sign-in worked without a second factor on a file that has not opted
-  in to 2FA.
+- Password sign-in worked without a second factor for this user.
 
 Rate limits and what a 429 looks like are in
 [getting-started.md](getting-started.md#what-saasu-does-when-you-go-over).
