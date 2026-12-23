@@ -7,6 +7,11 @@ module Saasu
   # plan. Enabled by setting Saasu::Config.rate_limit_plan; a no-op when
   # unset, so existing apps are unaffected.
   #
+  # The budgets are the published ones on purpose. A live Growing file was
+  # served about 5,000 requests before its first 429 (December 2026, see
+  # docs/getting-started.md), but that allowance is undocumented and going
+  # past it blocks the account.
+  #
   # Both limits are built on one primitive — an atomic counter with expiry.
   # The counter store is pluggable via Saasu::Config.rate_limit_store: any
   # object responding to `increment(key, ttl_seconds) => Integer`. The

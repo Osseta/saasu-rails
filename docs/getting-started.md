@@ -146,15 +146,49 @@ Daily budgets: small 2,000 · growing 3,000 · medium 6,000 · large 8,000 ·
 x_large 20,000. (Saasu's help page lists Small as 4,000; this client treats
 that as a typo, since a smaller plan shouldn't out-budget Growing.) The
 `:unlimited` plan has no client-side daily budget, but still paces requests to 1/sec.
-
-If Saasu itself refuses a request with status 429, the client raises the same
-`RateLimitError`, with `status` 429 and Saasu's message in `body` (the
-client-side check has a `nil` status). Observed on a live file in December
-2026: the refusals began after about 5,000 requests, the count did not restart
-at midnight UTC, the response has no `Retry-After` header, and the token
-endpoint kept working. Stop calling when you see it. Leave
-`rate_limit_plan` unset to disable rate limiting entirely (the default —
+Leave `rate_limit_plan` unset to disable rate limiting entirely (the default —
 existing behaviour is unchanged).
+
+### What Saasu does when you go over
+
+If Saasu itself refuses a request it answers 429, and the client raises the
+same `RateLimitError`, with `status` 429 and Saasu's message in `body`. (The
+client-side check raises it with a `nil` status, which is how to tell the two
+apart.) This applies to the sign-in requests too: a 429 there is never
+reported as bad credentials or retried with another grant.
+
+```ruby
+begin
+  Saasi::Invoice.where(Page: 1)
+rescue Saasi::RateLimitError => e
+  e.status # nil: this client's own budget. 429: Saasu refused.
+end
+```
+
+What a live file on the Growing plan (published budget 3,000 a day) did in
+December 2026, with the client-side budget switched off:
+
+- Saasu served about 5,000 requests, made at one a second over a little more
+  than two hours, before the first 429. So there is an allowance well above the
+  published figure. It is not documented and may not be the same for other
+  plans or at other times.
+- The count did not restart at midnight UTC: about 3,100 of those requests fell
+  on one UTC day and 1,900 on the next. Saasu's period is either a rolling
+  window or a day in another time zone.
+- The 429 is `text/plain` with the body "Maximum number of allowed API calls
+  for the period has been reached. Please see
+  https://www.saasu.com/system-requirements/#limit for limits and penalties."
+  There is no `Retry-After` header and nothing else that says when to resume.
+- Every data request was refused from then on; it had not lifted nearly
+  two hours later. The token endpoint kept answering.
+
+The client's budgets stay at the published limits on purpose. The allowance
+above them is undocumented, and the cost of finding its edge is a blocked
+account. Since Saasu's period is not a UTC day, a budget counted by UTC day
+(which is what this client does) can still add up to more than one day's
+published budget inside Saasu's period, for example a full budget late on one
+UTC day and another early on the next. Treat a 429 as a signal to stop calling,
+not to retry.
 
 ### Sharing the limits across processes and servers
 

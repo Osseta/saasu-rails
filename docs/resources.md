@@ -53,3 +53,60 @@ Notes:
   `SP`/`PP`.
 - The entity-relationship picture across resources is in
   [models.md](models.md).
+
+## Observed API behaviour
+
+Things the Saasu documentation does not state, checked read-only against a live
+file in December 2026. They are observations of one file, not guarantees.
+
+**Paging**
+
+- `PageSize=100` is honoured. A page past the end is an empty list with status
+  200. The envelope's `_links` has a `next` entry while more pages exist.
+- Identical requests return identical pages. Contacts come back in id order;
+  invoices in neither id nor modified order.
+
+**Modified filters** (`LastModifiedFromDate` / `LastModifiedToDate`)
+
+- Both bounds are inclusive and the day is a UTC day.
+- A time is honoured too (`2026-12-01T10:00:00`), on contacts, invoices and
+  payments.
+- No contact lacked a modified date: unfiltered paging and a wide modified
+  window returned the same records.
+
+**Defaults that hide records**
+
+- `Account`: built-in accounts are left out unless `IncludeBuiltIn=true` (69
+  accounts without it, 132 with).
+- `Payment`: only the last month is returned unless `PaymentFromDate` /
+  `PaymentToDate` are sent, even when the modified pair is sent.
+- `Invoice`: nothing hidden. Sales and purchases, quotes and invoices all come
+  back unfiltered (orders untested). `Contact` and `Item`: active and inactive
+  both come back.
+
+**Row versions**
+
+- `LastUpdatedId` is present in the Payment, Journal and Item lists (the item's
+  is a GUID). The `ItemAdjustment` list has the key with a null value.
+- Applying a payment to an invoice changed neither the invoice's
+  `LastUpdatedId` nor its `LastModifiedDateUtc`, though its `AmountPaid`,
+  `AmountOwed` and `PaymentStatus` change. One example. A cache of invoices
+  cannot rely on the modified filter to notice payments.
+
+**Deleted entities**
+
+- The feed went back nearly ten years (to January 2017) in one range, paged
+  like other lists.
+- Entity types seen beyond the documented ones: `InventoryAdjustment`,
+  `BankTransfer`, `Payroll`.
+- `find` on a deleted invoice id answers 404 (`NotFoundError`).
+
+**Access**
+
+- A read-only user got 403 on `Activity`.
+- Password sign-in worked without a second factor on a file that has not opted
+  in to 2FA.
+
+Rate limits and what a 429 looks like are in
+[getting-started.md](getting-started.md#what-saasu-does-when-you-go-over).
+
