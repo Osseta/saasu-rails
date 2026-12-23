@@ -25,6 +25,18 @@ describe Saasu::Client do
       expect(Saasu::Client.request(:delete, 'clienttest/9')).to be_blank
     end
 
+    it 'raises Saasu::RateLimitError on 429 with the status and Saasu\'s message' do
+      message = 'Maximum number of allowed API calls for the period has been reached. Please see https://www.saasu.com/system-requirements/#limit for limits and penalties.'
+      stub_request(:get, %r{/Contacts}).
+        to_return(status: 429, body: message, headers: { 'Content-Type' => 'text/plain; charset=utf-8' })
+
+      expect { Saasu::Client.request(:get, 'Contacts') }.to raise_error(Saasu::RateLimitError) { |error|
+        expect(error.status).to eq(429)
+        expect(error.body).to eq(message)
+        expect(error.message).to eq("Saasu refused the request: #{message}")
+      }
+    end
+
     it 'raises Saasu::NotFoundError on 404 with the legacy message' do
       stub_request(:get, 'https://api.saasu.com/clienttest/1?FileId=777').
         to_return(status: 404, body: '')

@@ -146,7 +146,14 @@ Daily budgets: small 2,000 · growing 3,000 · medium 6,000 · large 8,000 ·
 x_large 20,000. (Saasu's help page lists Small as 4,000; this client treats
 that as a typo, since a smaller plan shouldn't out-budget Growing.) The
 `:unlimited` plan has no daily budget and never raises `RateLimitError`, but
-still paces requests to 1/sec. Leave
+still paces requests to 1/sec.
+
+If Saasu itself refuses a request with status 429, the client raises the same
+`RateLimitError`, with `status` 429 and Saasu's message in `body` (the
+client-side check has a `nil` status). Observed on a live file in December
+2026: the refusals began after about 5,000 requests, the count did not restart
+at midnight UTC, the response has no `Retry-After` header, and the token
+endpoint kept working. Stop calling when you see it. Leave
 `rate_limit_plan` unset to disable rate limiting entirely (the default —
 existing behaviour is unchanged).
 

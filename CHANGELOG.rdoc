@@ -1,6 +1,7 @@
 ==== Unreleased
 Features:
 * Saasu::Config.rate_limit_plan = :unlimited – no daily request budget and never raises RateLimitError; requests are still paced at 1/sec.
+* A 429 from Saasu (its API call limit) raises Saasu::RateLimitError with status 429 and Saasu's message as the body, instead of a generic Saasu::Error. The client-side budget check raises the same class with a nil status.
 * Saasi::Base#wire – returns the raw wire hash a model was built from by from_wire (nil for models built with new).
 
 ==== Version 0.1.5

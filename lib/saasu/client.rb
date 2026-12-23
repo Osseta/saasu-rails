@@ -15,8 +15,11 @@ module Saasu
 
   class NotFoundError < Error; end
 
-  # Raised client-side BEFORE a request that would exceed the plan's daily
-  # budget — exceeding it server-side gets the account blocked for 24 hours.
+  # The API call limit. Raised client-side BEFORE a request that would exceed
+  # the configured plan's daily budget (status is nil), and when Saasu itself
+  # refuses a request with 429 (status is 429, body is Saasu's message). After a
+  # 429 Saasu keeps refusing for some time, and sends no Retry-After header, so
+  # stop calling rather than retrying.
   class RateLimitError < Error; end
 
   # Raised when a token grant is rejected pending two-factor verification
@@ -44,6 +47,9 @@ module Saasu
           response.body
         elsif response.status == 404
           raise NotFoundError.new("Resource not found.", status: response.status, body: response.body)
+        elsif response.status == 429
+          # observed body (text/plain): "Maximum number of allowed API calls for the period has been reached. ..."
+          raise RateLimitError.new("Saasu refused the request: #{response.body}", status: response.status, body: response.body)
         else
           raise Error.new("Server did not return a valid response. URL: #{request_url}. Response status: #{response.status}. Response body: #{response.body}",
                           status: response.status, body: response.body)
