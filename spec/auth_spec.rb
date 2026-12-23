@@ -44,6 +44,32 @@ describe Saasu::Auth do
   end
 
   describe "token refresh" do
+    context 'when Saasu answers 429 (API call limit)' do
+      let(:refusal) { { status: 429, body: 'Maximum number of allowed API calls for the period has been reached.', headers: { 'Content-Type' => 'text/plain' } } }
+
+      it 'raises RateLimitError from a token grant, not a credentials error' do
+        stub_request(:post, 'https://api.saasu.com/authorisation/token').to_return(refusal)
+
+        expect { Saasu::Auth.authenticate }.to raise_error(Saasu::RateLimitError) { |error| expect(error.status).to eq(429) }
+      end
+
+      it 'raises RateLimitError from a refresh without falling back to a password grant' do
+        Saasu::Auth.instance_variable_set(:@access_token, 'stale-token')
+        Saasu::Auth.instance_variable_set(:@refresh_token, 'refresh-me')
+        Saasu::Auth.instance_variable_set(:@token_expiry, DateTime.now - 1)
+        stub_request(:post, 'https://api.saasu.com/authorisation/refresh').to_return(refusal)
+
+        expect { Saasu::Auth.authenticate }.to raise_error(Saasu::RateLimitError)
+        expect(a_request(:post, 'https://api.saasu.com/authorisation/token')).not_to have_been_made
+      end
+
+      it 'raises RateLimitError when requesting an SMS code' do
+        stub_request(:post, 'https://api.saasu.com/authorisation/token-2fa').to_return(refusal)
+
+        expect { Saasu::Auth.request_two_factor_code }.to raise_error(Saasu::RateLimitError)
+      end
+    end
+
     it 'refreshes an expired token instead of re-requesting a password grant' do
       Saasu::Auth.instance_variable_set(:@access_token, 'stale-token')
       Saasu::Auth.instance_variable_set(:@refresh_token, 'refresh-me')

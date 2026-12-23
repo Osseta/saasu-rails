@@ -23,6 +23,7 @@ module Saasu
         request.body = grant_request_body.to_json
       end
 
+      refuse_if_rate_limited(result)
       return true if two_factor_required?(result)
 
       if result.status == 200
@@ -34,6 +35,13 @@ module Saasu
     end
 
     private
+    # a 429 is the API call limit, not bad credentials: never retry or fall back
+    def refuse_if_rate_limited(result)
+      return unless result.status == 429
+
+      raise Saasu::RateLimitError.new("Saasu refused the request: #{result.body}", status: result.status, body: result.body)
+    end
+
     def token_expired?
       @token_expiry ||= Date.yesterday
       @token_expiry < DateTime.now
@@ -56,6 +64,7 @@ module Saasu
 
       # refresh tokens expire after 12 months — fall back to a fresh password
       # grant rather than stranding long-lived integrations
+      refuse_if_rate_limited(result)
       return get_access_token unless result.status == 200
 
       @access_token = result.body['access_token']
@@ -77,6 +86,7 @@ module Saasu
         request.body = body.to_json
       end
 
+      refuse_if_rate_limited(result)
       unless result.status == 200
         if two_factor_required?(result)
           raise Saasu::TwoFactorRequiredError.new(

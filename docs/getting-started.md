@@ -145,8 +145,7 @@ end
 Daily budgets: small 2,000 · growing 3,000 · medium 6,000 · large 8,000 ·
 x_large 20,000. (Saasu's help page lists Small as 4,000; this client treats
 that as a typo, since a smaller plan shouldn't out-budget Growing.) The
-`:unlimited` plan has no daily budget and never raises `RateLimitError`, but
-still paces requests to 1/sec.
+`:unlimited` plan has no client-side daily budget, but still paces requests to 1/sec.
 
 If Saasu itself refuses a request with status 429, the client raises the same
 `RateLimitError`, with `status` 429 and Saasu's message in `body` (the
